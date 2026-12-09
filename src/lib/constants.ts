@@ -1,9 +1,9 @@
 // Claude model identifiers — update here when Anthropic releases new versions.
 // Segmenting and furigana both benefit from strong instruction-following.
 // TODO: Revisit furigana model quality once the audio pipeline is faster overall.
-export const CLAUDE_SEGMENT_MODEL = 'claude-sonnet-4-6';
-export const CLAUDE_FURIGANA_MODEL = 'claude-haiku-4-5';
-export const CLAUDE_STUDY_GUIDE_MODEL = 'claude-sonnet-4-6';
+export const CLAUDE_SEGMENT_MODEL = 'claude-sonnet-5-5';
+export const CLAUDE_FURIGANA_MODEL = 'claude-haiku-5-5';
+export const CLAUDE_STUDY_GUIDE_MODEL = 'claude-sonnet-5-5';
 export const TRANSCRIPT_SEGMENTATION_STRATEGY = 'deterministic';
 // Furigana source: 'tokenizer' (kuromoji, deterministic) or 'llm' (Claude, fallback).
 export const FURIGANA_STRATEGY: 'tokenizer' | 'llm' = 'tokenizer';

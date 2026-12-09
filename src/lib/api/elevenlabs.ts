@@ -1,4 +1,4 @@
-import { experimental_transcribe as sdkTranscribe } from 'ai';
+import { transcribe as sdkTranscribe } from 'ai';
 import { createElevenLabs } from '@ai-sdk/elevenlabs';
 import type { ElevenLabsTranscript } from './types';
 import fixtureData from '../../../fixtures/elevenlabs-transcript.json';
@@ -9,9 +9,6 @@ import { getPrivateBlob } from '@/lib/blob';
  * Returns word-level timestamps for Japanese.
  *
  * Set USE_MOCKS=true to return the fixture instead of calling the API.
- *
- * Note: uses experimental_transcribe (ai@^4). When the function graduates
- * to stable, drop the alias import.
  */
 export async function transcribe(
   audio: Buffer | URL,
