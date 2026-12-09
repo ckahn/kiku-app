@@ -10,12 +10,13 @@ function makeOptions(overrides: Partial<Parameters<typeof useStudyKeyboardShortc
     prevHref: '/prev',
     nextHref: '/next',
     navigate: vi.fn(),
+    setStatus: vi.fn(),
     ...overrides,
   };
 }
 
-function pressKey(code: string) {
-  window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
+function pressKey(code: string, init: KeyboardEventInit = {}) {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true, ...init }));
 }
 
 describe('useStudyKeyboardShortcuts', () => {
@@ -99,6 +100,45 @@ describe('useStudyKeyboardShortcuts', () => {
     });
   });
 
+  describe('study status', () => {
+    it.each([
+      ['Digit1', 'new'],
+      ['Digit2', 'studying'],
+      ['Digit3', 'learned'],
+      ['Numpad1', 'new'],
+      ['Numpad2', 'studying'],
+      ['Numpad3', 'learned'],
+    ])('%s sets the status to %s', (code, status) => {
+      renderHook(() => useStudyKeyboardShortcuts(options));
+      pressKey(code);
+      expect(options.setStatus).toHaveBeenCalledExactlyOnceWith(status);
+    });
+
+    it('ignores digits outside 1-3', () => {
+      renderHook(() => useStudyKeyboardShortcuts(options));
+      pressKey('Digit0');
+      pressKey('Digit4');
+      expect(options.setStatus).not.toHaveBeenCalled();
+    });
+
+    it('ignores a digit pressed with a modifier (e.g. Cmd+1 tab switching)', () => {
+      renderHook(() => useStudyKeyboardShortcuts(options));
+      pressKey('Digit1', { metaKey: true });
+      pressKey('Digit2', { ctrlKey: true });
+      pressKey('Digit3', { altKey: true });
+      expect(options.setStatus).not.toHaveBeenCalled();
+    });
+
+    it('ignores a digit while the status dropdown has focus', () => {
+      renderHook(() => useStudyKeyboardShortcuts(options));
+      const select = document.createElement('select');
+      document.body.appendChild(select);
+      select.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit3', bubbles: true, cancelable: true }));
+      expect(options.setStatus).not.toHaveBeenCalled();
+      document.body.removeChild(select);
+    });
+  });
+
   describe('input guard', () => {
     it('ignores Space when focus is inside an INPUT', () => {
       renderHook(() => useStudyKeyboardShortcuts(options));
@@ -138,6 +178,7 @@ describe('useStudyKeyboardShortcuts', () => {
       expect(options.togglePlay).not.toHaveBeenCalled();
       expect(options.toggleLoop).not.toHaveBeenCalled();
       expect(options.navigate).not.toHaveBeenCalled();
+      expect(options.setStatus).not.toHaveBeenCalled();
     });
   });
 

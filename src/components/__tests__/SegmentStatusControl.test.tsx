@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import SegmentStatusControl from '../SegmentStatusControl';
+import { useSegmentStatus } from '@/hooks/useSegmentStatus';
+import type { StudyStatus } from '@/lib/episodeStudyStatus';
 
 const mockRefresh = vi.fn();
 vi.mock('next/navigation', () => ({
@@ -12,6 +14,13 @@ const mockMutateWithOutbox = vi.fn();
 vi.mock('@/lib/offline/mutateWithOutbox', () => ({
   mutateWithOutbox: (...args: unknown[]) => mockMutateWithOutbox(...args),
 }));
+
+// The control is presentational; StudyScreen owns the state via
+// useSegmentStatus. This harness wires them together the same way.
+function Harness({ segmentId, initialStatus }: { segmentId: number; initialStatus: StudyStatus }) {
+  const state = useSegmentStatus(segmentId, initialStatus);
+  return <SegmentStatusControl segmentId={segmentId} {...state} />;
+}
 
 function setOnline(value: boolean): void {
   Object.defineProperty(navigator, 'onLine', { configurable: true, value });
@@ -29,7 +38,7 @@ describe('SegmentStatusControl', () => {
   });
 
   it('renders the current status as the selected option', () => {
-    render(<SegmentStatusControl segmentId={7} initialStatus="studying" />);
+    render(<Harness segmentId={7} initialStatus="studying" />);
     const select = screen.getByLabelText('Study status') as HTMLSelectElement;
     expect(select.value).toBe('studying');
   });
@@ -37,7 +46,7 @@ describe('SegmentStatusControl', () => {
   it('calls mutateWithOutbox with the new status and refreshes on a synced result', async () => {
     mockMutateWithOutbox.mockResolvedValue({ outcome: 'synced' });
 
-    render(<SegmentStatusControl segmentId={7} initialStatus="new" />);
+    render(<Harness segmentId={7} initialStatus="new" />);
     const select = screen.getByLabelText('Study status') as HTMLSelectElement;
     fireEvent.change(select, { target: { value: 'learned' } });
 
@@ -55,7 +64,7 @@ describe('SegmentStatusControl', () => {
 
   it('is enabled while offline', () => {
     setOnline(false);
-    render(<SegmentStatusControl segmentId={7} initialStatus="new" />);
+    render(<Harness segmentId={7} initialStatus="new" />);
     expect(screen.getByLabelText('Study status')).not.toBeDisabled();
   });
 
@@ -63,7 +72,7 @@ describe('SegmentStatusControl', () => {
     setOnline(false);
     mockMutateWithOutbox.mockResolvedValue({ outcome: 'queued' });
 
-    render(<SegmentStatusControl segmentId={7} initialStatus="new" />);
+    render(<Harness segmentId={7} initialStatus="new" />);
     const select = screen.getByLabelText('Study status') as HTMLSelectElement;
     fireEvent.change(select, { target: { value: 'studying' } });
 
@@ -75,7 +84,7 @@ describe('SegmentStatusControl', () => {
   it('rolls back and shows an error when mutateWithOutbox throws', async () => {
     mockMutateWithOutbox.mockRejectedValue(new Error('boom'));
 
-    render(<SegmentStatusControl segmentId={7} initialStatus="new" />);
+    render(<Harness segmentId={7} initialStatus="new" />);
     const select = screen.getByLabelText('Study status') as HTMLSelectElement;
     fireEvent.change(select, { target: { value: 'studying' } });
 
