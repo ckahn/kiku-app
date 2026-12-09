@@ -91,6 +91,31 @@ describe('StudyScreen', () => {
     expect(screen.queryByRole('button', { name: 'Restart segment' })).toBeNull();
   });
 
+  it('pressing 1, 2 or 3 sets the segment status immediately, without waiting for the save', () => {
+    // Never-settling network: the dropdown must reflect the key press before
+    // any request completes.
+    vi.spyOn(global, 'fetch').mockImplementation(
+      () => new Promise(() => undefined) as Promise<Response>
+    );
+
+    render(
+      <StudyScreen
+        segment={makeSegment({ studyStatus: 'new' })}
+        totalSegments={10}
+        audioUrl="/api/episodes/5/audio"
+        studyGuideUrl="/api/segments/12/study-guide"
+        backHref="/podcasts/slow-japanese/episodes/7"
+      />
+    );
+
+    const select = screen.getByLabelText('Study status') as HTMLSelectElement;
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit3', bubbles: true, cancelable: true }));
+    });
+
+    expect(select.value).toBe('learned');
+  });
+
   it('opens vocabulary by default and keeps the other sections collapsed', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValue({
       ok: true,

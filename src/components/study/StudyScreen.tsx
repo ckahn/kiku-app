@@ -15,6 +15,7 @@ import { audioEngine } from '@/lib/audio/audioEngine';
 import { useMediaSession } from '@/hooks/useMediaSession';
 import { segmentStartSec } from '@/components/player/segmentUtils';
 import { useStudyKeyboardShortcuts } from '@/components/player/useStudyKeyboardShortcuts';
+import { useSegmentStatus } from '@/hooks/useSegmentStatus';
 
 // LLM sometimes echoes kana words as their own reading — skip when redundant
 function hasDistinctReading(reading: string | undefined, text: string): boolean {
@@ -100,6 +101,7 @@ export default function StudyScreen({
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const segmentStatus = useSegmentStatus(segment.id, segment.studyStatus);
 
   useEffect(() => {
     saveEpisodeFocusState({ episodeHref: backHref, segmentId: segment.id });
@@ -208,6 +210,7 @@ export default function StudyScreen({
     prevHref,
     nextHref,
     navigate,
+    setStatus: segmentStatus.changeStatus,
   });
 
   function cyclePlaybackRate() {
@@ -259,7 +262,7 @@ export default function StudyScreen({
         </div>
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-2xl font-bold text-ink">Study</h1>
-          <SegmentStatusControl segmentId={segment.id} initialStatus={segment.studyStatus} />
+          <SegmentStatusControl segmentId={segment.id} {...segmentStatus} />
         </div>
       </header>
 
