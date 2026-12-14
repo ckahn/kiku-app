@@ -48,14 +48,19 @@ export default function RandomSegmentCard({ initialSegment }: RandomSegmentCardP
     }
   }, [engine.error]);
 
-  // Sync external stops (engine file ended, etc.) back to local state.
-  const isPlayingRef = useRef(isPlaying);
-  isPlayingRef.current = isPlaying;
-  useEffect(() => {
-    if (!engine.isPlaying && isPlayingRef.current) {
+  // Sync external stops (engine file ended, etc.) back to local state. This
+  // runs only when engine.isPlaying changes, not when local isPlaying does:
+  // an optimistic play queued while the buffer loads must not be undone just
+  // because the engine isn't playing yet. Done during render (React's
+  // "storing information from previous renders" pattern) instead of from an
+  // effect.
+  const [prevEngineIsPlaying, setPrevEngineIsPlaying] = useState(engine.isPlaying);
+  if (engine.isPlaying !== prevEngineIsPlaying) {
+    setPrevEngineIsPlaying(engine.isPlaying);
+    if (!engine.isPlaying && isPlaying) {
       setIsPlaying(false);
     }
-  }, [engine.isPlaying]);
+  }
 
   // Enforce the segment end on the audio rendering thread rather than from a
   // currentTime effect: a hidden page (locked phone screen) stops being

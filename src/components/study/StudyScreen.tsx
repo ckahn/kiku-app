@@ -148,19 +148,21 @@ export default function StudyScreen({
     };
   }, [segment.id, studyGuideUrl, isOnline]);
 
-  // Sync engine errors to error message
-  useEffect(() => {
+  // Sync a new engine error to the error message. Done during render (React's
+  // "storing information from previous renders" pattern) instead of from an
+  // effect. Starts from null so an error already present at mount is shown.
+  const [prevEngineError, setPrevEngineError] = useState<string | null>(null);
+  if (engine.error !== prevEngineError) {
+    setPrevEngineError(engine.error);
     if (engine.error) {
       setErrorMessage(engine.error);
     }
-  }, [engine.error]);
+  }
 
   // Sync engine isPlaying to local state (handles external stops, e.g. file end)
-  useEffect(() => {
-    if (!engine.isPlaying && isPlaying) {
-      setIsPlaying(false);
-    }
-  }, [engine.isPlaying, isPlaying]);
+  if (!engine.isPlaying && isPlaying) {
+    setIsPlaying(false);
+  }
 
   // Enforce the segment boundary on the audio rendering thread rather than
   // from a currentTime effect: a hidden page (locked phone screen) stops being
