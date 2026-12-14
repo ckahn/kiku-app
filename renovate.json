@@ -1,7 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "TODO(#133): constraints.npm is a temporary pin. npm 12's allow-remote=none wrongly refuses registry tarballs of packages with bundleDependencies (e.g. @tailwindcss/oxide-wasm32-wasi) during --package-lock-only, which breaks Renovate's lockfile updates (npm/cli#9800). Remove the pin once npm/cli#9819 ships. Do not work around it with allow-remote=all in .npmrc."
+  ],
   "extends": ["config:recommended"],
   "schedule": ["every weekend"],
+  "constraints": {
+    "npm": "<12"
+  },
   "npm": {
     "minimumReleaseAge": "7 days"
   },
@@ -13,7 +19,8 @@
       "excludePackageNames": [
         "next", "react", "react-dom", "eslint-config-next",
         "ai", "@ai-sdk/anthropic", "@ai-sdk/elevenlabs",
-        "drizzle-orm", "drizzle-kit"
+        "drizzle-orm", "drizzle-kit",
+        "serwist"
       ],
       "groupName": "dev tooling",
       "automerge": true,
@@ -35,6 +42,12 @@
       "description": "Drizzle + Neon driver — must stay in sync",
       "matchPackageNames": ["drizzle-orm", "drizzle-kit", "@neondatabase/serverless"],
       "groupName": "Drizzle ORM",
+      "automerge": false
+    },
+    {
+      "description": "Serwist — serwist (dev) and @serwist/next (prod) must stay on matching exact versions; the service worker build is production-only, so review and test with npm run build + npm run start",
+      "matchPackageNames": ["serwist", "@serwist/next"],
+      "groupName": "Serwist",
       "automerge": false
     },
     {
