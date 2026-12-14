@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 
 interface Props {
   readonly episodeId: number;
@@ -32,7 +33,11 @@ export default function EpisodeStatusPoller({
   const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
   const [stalled, setStalled] = useState(false);
-  const [waitingForConnection, setWaitingForConnection] = useState(false);
+  // The reconnect message is derived from the online-status hook rather than
+  // set from the polling effect. The effect below still drives the polling
+  // itself through its own `online`/`offline` listeners.
+  const isOnline = useOnlineStatus();
+  const waitingForConnection = !isOnline && !TERMINAL_STATUSES.has(status);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   // Mirrors `stalled` for the mount-scoped effect: its closures only ever see
   // the initial state value, so the online handler must read this ref — else a
@@ -41,9 +46,12 @@ export default function EpisodeStatusPoller({
   const segmentTriggeredRef = useRef(false);
   const transcribeTriggeredRef = useRef(false);
   const currentStatusRef = useRef(initialStatus);
-  const lastStatusChangeAtRef = useRef(Date.now());
+  // Stamped at mount by the effect below: Date.now() is impure, so it can't
+  // run during render.
+  const lastStatusChangeAtRef = useRef(0);
 
   useEffect(() => {
+    lastStatusChangeAtRef.current = Date.now();
     if (TERMINAL_STATUSES.has(status)) return;
 
     let cleanedUp = false;
@@ -59,7 +67,6 @@ export default function EpisodeStatusPoller({
       // Never spin against a dead network, never run two loops at once, and
       // never resurrect a stalled poller (the stall UI says it's dead).
       if (cleanedUp || stalledRef.current || intervalRef.current || !navigator.onLine) return;
-      setWaitingForConnection(false);
 
       if (currentStatusRef.current === 'uploaded' && !transcribeTriggeredRef.current) {
         transcribeTriggeredRef.current = true;
@@ -122,9 +129,6 @@ export default function EpisodeStatusPoller({
 
     function handleOffline(): void {
       stopInterval();
-      if (!cleanedUp && !stalledRef.current && !TERMINAL_STATUSES.has(currentStatusRef.current)) {
-        setWaitingForConnection(true);
-      }
     }
 
     window.addEventListener('online', handleOnline);
@@ -132,8 +136,6 @@ export default function EpisodeStatusPoller({
 
     if (navigator.onLine) {
       void startProcessing();
-    } else {
-      setWaitingForConnection(true);
     }
 
     return () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import type { FormEvent } from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookOpen, BookOpenCheck, Pencil } from 'lucide-react';
 import ActionMenu from '@/components/ActionMenu';
@@ -56,11 +56,15 @@ export default function EpisodeActionMenu({
   // as SegmentStatusControl's local `status`). On a queued offline change
   // there is no router.refresh() to re-derive the prop, so without this the
   // toggle's label and direction would go stale -- a second offline tap
-  // would re-send the SAME status instead of reversing it.
+  // would re-send the SAME status instead of reversing it. A changed prop
+  // re-seeds the mirror during render (React's "storing information from
+  // previous renders" pattern) instead of from an effect.
   const [status, setStatus] = useState(studyStatus);
-  useEffect(() => {
+  const [prevStudyStatus, setPrevStudyStatus] = useState(studyStatus);
+  if (studyStatus !== prevStudyStatus) {
+    setPrevStudyStatus(studyStatus);
     setStatus(studyStatus);
-  }, [studyStatus]);
+  }
 
   async function handleStudyToggle(closeMenu: () => void): Promise<void> {
     if (!status || status === 'learned') return;

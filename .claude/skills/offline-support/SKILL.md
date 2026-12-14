@@ -252,10 +252,11 @@ Network-only controls disable with an "Unavailable offline" hint:
 props on `DeleteMenuItem`), `AddEpisodeButton`. `SegmentStatusControl` and
 `EpisodeActionMenu`'s start/stop-studying item **no longer disable offline as
 of M4** (below) — they queue instead. `EpisodeStatusPoller` doesn't spin
-against a dead network — it uses
-`navigator.onLine` + `online`/`offline` listeners (not the hook, since its
-polling effect has an empty dep array), shows a reconnect message while
-offline, and resumes on `online`. `OfflineBanner` is wired into
+against a dead network — its polling effect
+uses `navigator.onLine` + its own `online`/`offline` listeners (not the hook,
+since the effect has an empty dep array) and resumes on `online`. The
+reconnect message it shows while offline is derived from `useOnlineStatus()`
+during render, not set from that effect. `OfflineBanner` is wired into
 `src/app/layout.tsx` so it shows app-wide while offline.
 
 ## SW navigation fallback (D1)
