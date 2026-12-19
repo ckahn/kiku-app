@@ -6,7 +6,7 @@
   "extends": ["config:recommended"],
   "schedule": ["every weekend"],
   "constraints": {
-    "npm": "<12"
+    "npm": "<13"
   },
   "npm": {
     "minimumReleaseAge": "7 days"
